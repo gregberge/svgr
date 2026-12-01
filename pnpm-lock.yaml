@@ -250,9 +250,6 @@ importers:
       cosmiconfig:
         specifier: ^8.3.6
         version: 8.3.6(typescript@5.0.2)
-      snake-case:
-        specifier: ^3.0.4
-        version: 3.0.4
     devDependencies:
       svgo:
         specifier: ^3.0.2
