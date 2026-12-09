@@ -89,6 +89,21 @@ describe('hast-util-to-babel-ast', () => {
     )
   })
 
+  it('preserves CSS in a CDATA section', () => {
+    const code = '<svg><style><![CDATA[.icon{fill:green}]]></style></svg>'
+    expect(transform(code)).toBe(
+      '<svg><style>{".icon{fill:green}"}</style></svg>;',
+    )
+  })
+
+  it('preserves literal entities and whitespace in CDATA next to text', () => {
+    const code =
+      '<svg><text>A &amp; B<![CDATA[ <x> &amp; ]]><tspan>Q</tspan><![CDATA[  ]]></text></svg>'
+    expect(transform(code)).toBe(
+      '<svg><text>{"A & B"}{" <x> &amp; "}<tspan>{"Q"}</tspan>{"  "}</text></svg>;',
+    )
+  })
+
   it('properly converts style with variables', () => {
     const code = `<svg><path style="--index: 1; font-size: 24px;"></path><path style="--index: 2"></path></svg>`
     expect(transform(code)).toMatchInlineSnapshot(`
