@@ -119,9 +119,34 @@ Specify Prettier config. [See Prettier options](https://prettier.io/docs/en/opti
 | ------- | ------------------- | -------------------------------- |
 | `null`  | `--prettier-config` | `prettierConfig: PrettierConfig` |
 
+## Plugins
+
+The `plugins` option lists the SVGR plugins to run, in order. An explicit list
+replaces the integration's defaults. This differs from `svgoConfig.plugins`,
+which selects the optimizations run by SVGO.
+
+The SVGR CLI and the Webpack and Rollup integrations include SVGO and the JSX
+transform by default. If your integration only includes the JSX transform, as
+with [vite-plugin-svgr](https://github.com/pd4d10/vite-plugin-svgr#options),
+setting `svgo: true` alone does not add the SVGO plugin. Install both plugins:
+
+```sh
+npm install --save-dev @svgr/plugin-svgo @svgr/plugin-jsx
+```
+
+Then include SVGO before JSX so the SVG is optimized before it becomes a
+component. For vite-plugin-svgr, use this object as `svgrOptions`:
+
+```json
+{
+  "plugins": ["@svgr/plugin-svgo", "@svgr/plugin-jsx"]
+}
+```
+
 ## SVGO
 
 Use [SVGO](https://github.com/svg/svgo/) to optimize SVG code before transforming it into a component.
+This option has no effect unless the SVGO plugin is in use. See [Plugins](#plugins).
 
 **NOTE:** SVGR implicitly enables the [`prefixIds` SVGO plugin](https://github.com/svg/svgo/blob/master/plugins/prefixIds.js) which adds a prefix to values of `id` and `class` attributes to [reduce the chance of collision issues](https://github.com/gregberge/svgr/issues/210).
 
