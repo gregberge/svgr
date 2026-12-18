@@ -1,6 +1,6 @@
 import { callbackify } from 'util'
 import { transformAsync, createConfigItem } from '@babel/core'
-import { transform, Config, State } from '@svgr/core'
+import { transform, loadConfig, Config, State } from '@svgr/core'
 import { normalize } from 'path'
 import svgo from '@svgr/plugin-svgo'
 import jsx from '@svgr/plugin-jsx'
@@ -14,25 +14,43 @@ import presetTS from '@babel/preset-typescript'
 import pluginTransformReactConstantElements from '@babel/plugin-transform-react-constant-elements'
 import type * as webpack from 'webpack'
 
-const babelOptions = {
-  babelrc: false,
-  configFile: false,
-  presets: [
-    createConfigItem(presetReact, { type: 'preset' }),
-    createConfigItem([presetEnv, { modules: false }], { type: 'preset' }),
+const reactPreset = createConfigItem(presetReact, { type: 'preset' })
+const preactPreset = createConfigItem(
+  [presetReact, { pragma: 'h' }],
+  { type: 'preset' },
+)
+const envPreset = createConfigItem([presetEnv, { modules: false }], {
+  type: 'preset',
+})
+const typeScriptPreset = createConfigItem(
+  [presetTS, { allowNamespaces: true, allExtensions: true, isTSX: true }],
+  { type: 'preset' },
+)
+const preactTypeScriptPreset = createConfigItem(
+  [
+    presetTS,
+    { allowNamespaces: true, allExtensions: true, isTSX: true, jsxPragma: 'h' },
   ],
-  plugins: [createConfigItem(pluginTransformReactConstantElements)],
-}
+  { type: 'preset' },
+)
+const constantElementsPlugin = createConfigItem(
+  pluginTransformReactConstantElements,
+)
 
-const typeScriptBabelOptions = {
-  ...babelOptions,
-  presets: [
-    ...babelOptions.presets,
-    createConfigItem(
-      [presetTS, { allowNamespaces: true, allExtensions: true, isTSX: true }],
-      { type: 'preset' },
-    ),
-  ],
+const getBabelOptions = (config: Config) => {
+  const usesPreact =
+    config.jsxRuntime === 'classic-preact' && !config.jsxRuntimeImport
+  const presets = [usesPreact ? preactPreset : reactPreset, envPreset]
+  if (config.typescript) {
+    presets.push(usesPreact ? preactTypeScriptPreset : typeScriptPreset)
+  }
+
+  return {
+    babelrc: false,
+    configFile: false,
+    presets,
+    plugins: [constantElementsPlugin],
+  }
 }
 
 interface LoaderOptions extends Config {
@@ -44,10 +62,8 @@ const tranformSvg = callbackify(
     const { babel = true, ...config } = options
     const jsCode = await transform(contents, config, state)
     if (!babel) return jsCode
-    const result = await transformAsync(
-      jsCode,
-      options.typescript ? typeScriptBabelOptions : babelOptions,
-    )
+    const resolvedConfig = await loadConfig(config, state)
+    const result = await transformAsync(jsCode, getBabelOptions(resolvedConfig))
     if (!result?.code) {
       throw new Error(`Error while transforming using Babel`)
     }

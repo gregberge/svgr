@@ -13,6 +13,7 @@ function compile(rules: ModuleOptions['rules']) {
       filename: 'bundle.js',
     },
     module: { rules },
+    externals: { preact: 'preact' },
   })
 
   compiler.outputFileSystem = new MemoryFs()
@@ -85,6 +86,47 @@ describe('webpack loader', () => {
     ])
 
     expect(source).toMatchSnapshot()
+  })
+
+  it.each([false, true])(
+    'uses the Preact factory (typescript: %s)',
+    async (typescript) => {
+      const source = await compile([
+        {
+          test: /\.svg$/,
+          use: [
+            {
+              loader: path.resolve(__dirname, '..'),
+              options: { jsxRuntime: 'classic-preact', typescript },
+            },
+          ],
+        },
+      ])
+
+      expect(source).toContain('from "preact"')
+      expect(source).toMatch(/\bh\(["']svg["']/)
+      expect(source).not.toContain('React.createElement')
+    },
+  )
+
+  it('uses the Preact factory with the runtime set in an SVGR config file', async () => {
+    const source = await compile([
+      {
+        test: /\.svg$/,
+        use: [
+          {
+            loader: path.resolve(__dirname, '..'),
+            options: {
+              configFile: path.join(__dirname, '__fixtures__/preact.svgrrc.json'),
+            },
+          },
+        ],
+      },
+    ])
+
+    expect(source).toContain('from "preact"')
+    expect(source).toMatch(/\bh\(["']svg["']/)
+    expect(source).not.toContain('React.createElement')
   })
 
   it('supports url-loader', async () => {
