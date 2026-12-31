@@ -1,7 +1,7 @@
 import { callbackify } from 'util'
 import { transformAsync, createConfigItem } from '@babel/core'
-import { transform, Config, State } from '@svgr/core'
-import { normalize } from 'path'
+import { transform, resolveConfigFile, Config, State } from '@svgr/core'
+import { normalize, resolve } from 'path'
 import svgo from '@svgr/plugin-svgo'
 import jsx from '@svgr/plugin-jsx'
 // @ts-ignore
@@ -40,13 +40,24 @@ interface LoaderOptions extends Config {
 }
 
 const tranformSvg = callbackify(
-  async (contents: string, options: LoaderOptions, state: Partial<State>) => {
-    const { babel = true, ...config } = options
+  async (
+    contents: string,
+    loader: webpack.LoaderContext<LoaderOptions>,
+    state: Partial<State>,
+  ) => {
+    const { babel = true, ...config } = loader.getOptions()
+    if (config.runtimeConfig !== false && state.filePath) {
+      const configFile =
+        config.configFile == null
+          ? await resolveConfigFile(state.filePath)
+          : resolve(config.configFile)
+      if (configFile) loader.addDependency(configFile)
+    }
     const jsCode = await transform(contents, config, state)
     if (!babel) return jsCode
     const result = await transformAsync(
       jsCode,
-      options.typescript ? typeScriptBabelOptions : babelOptions,
+      config.typescript ? typeScriptBabelOptions : babelOptions,
     )
     if (!result?.code) {
       throw new Error(`Error while transforming using Babel`)
@@ -61,8 +72,6 @@ function svgrLoader(
 ): void {
   this.cacheable && this.cacheable()
   const callback = this.async()
-
-  const options = this.getOptions()
 
   const previousExport = (() => {
     if (contents.startsWith('export ')) return contents
@@ -80,14 +89,14 @@ function svgrLoader(
   }
 
   if (!previousExport) {
-    tranformSvg(contents, options, state, callback)
+    tranformSvg(contents, this, state, callback)
   } else {
     this.fs.readFile(this.resourcePath, (err, result) => {
       if (err) {
         callback(err)
         return
       }
-      tranformSvg(String(result), options, state, (err, content) => {
+      tranformSvg(String(result), this, state, (err, content) => {
         if (err) {
           callback(err)
           return
