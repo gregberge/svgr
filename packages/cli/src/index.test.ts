@@ -199,6 +199,25 @@ describe('cli', () => {
     expect(content).toMatchSnapshot()
   })
 
+  it('should sanitize index exports without changing file paths', async () => {
+    const inDir = '__fixtures_build__/symbols'
+    const outDir = '__fixtures_build__/symbols-index'
+    await del([inDir, outDir])
+    await fs.mkdir(inDir, { recursive: true })
+    for (const name of ['Direction=Down', 'Arrow→Left']) {
+      await fs.copyFile('__fixtures__/simple/file.svg', `${inDir}/${name}.svg`)
+    }
+
+    await cli(`${inDir} --out-dir=${outDir}`)
+    const content = await fs.readFile(path.join(outDir, 'index.js'), 'utf-8')
+    expect(content).toContain(
+      "export { default as DirectionDown } from './Direction=down'",
+    )
+    expect(content).toContain(
+      "export { default as ArrowLeft } from './Arrow→left'",
+    )
+  })
+
   it('should support custom index.js with directory output', async () => {
     const inDir = '__fixtures__/simple'
     const outDir = `__fixtures_build__/custom-index`
