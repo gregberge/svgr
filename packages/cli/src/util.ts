@@ -63,13 +63,14 @@ export const politeWrite = (data: string, silent?: boolean): void => {
 }
 
 export const formatExportName = (name: string): string => {
-  if (/[-]/g.test(name) && /^\d/.test(name)) {
-    return `Svg${camelCase(name, { pascalCase: true })}`
-  }
+  // Use invalid identifier characters as word boundaries in the export only.
+  const separated = name
+    .trim()
+    .replace(/[^\p{ID_Continue}$\u200C\u200D]/gu, '-')
+  const identifier =
+    /^\d/.test(separated) && !separated.includes('-')
+      ? separated
+      : camelCase(separated, { pascalCase: true }).replace(/-/g, '')
 
-  if (/^\d/.test(name)) {
-    return `Svg${name}`
-  }
-
-  return camelCase(name, { pascalCase: true })
+  return /^[$_\p{ID_Start}]/u.test(identifier) ? identifier : `Svg${identifier}`
 }

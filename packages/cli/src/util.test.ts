@@ -40,6 +40,20 @@ describe('util', () => {
       expect(formatExportName('foo-bar')).toBe('FooBar')
       expect(formatExportName('2foo')).toBe('Svg2foo')
       expect(formatExportName('2foo-bar')).toBe('Svg2FooBar')
+      expect(formatExportName('2foo_bar')).toBe('Svg2foo_bar')
+      expect(formatExportName('Été')).toBe('Été')
+      expect(formatExportName('文件')).toBe('文件')
+      expect(formatExportName('foo$bar')).toBe('Foo$bar')
+    })
+
+    it.each([
+      ['Direction=down', 'DirectionDown'],
+      ['Arrow→left', 'ArrowLeft'],
+      ['→2-foo', 'Svg2Foo'],
+      ['2→foo', 'Svg2Foo'],
+      ['→', 'Svg'],
+    ])('should make %s a valid export name', (name, expected) => {
+      expect(formatExportName(name)).toBe(expected)
     })
   })
 })
